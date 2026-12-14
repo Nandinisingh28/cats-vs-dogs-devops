@@ -40,12 +40,54 @@ jobs:
           test -f app.js
           test -f package.json
           test -f Dockerfile
+          test -f app.test.js
           echo "Required application files are available."
+
+
+  test:
+    name: Automated Application Testing
+
+    needs: pipeline-trigger
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set Up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Test Dependencies
+        run: npm ci
+
+      - name: Validate JavaScript Syntax
+        run: |
+          node --check app.js
+          node --check app.test.js
+          node --check public/script.js
+
+      - name: Execute Automated Test Cases
+        run: |
+          echo "========================================"
+          echo "AUTOMATED APPLICATION TESTING"
+          echo "========================================"
+
+          npm test
+
+          echo "========================================"
+          echo "All application tests passed."
+          echo "Application approved for build."
+          echo "========================================"
+
 
   build:
     name: Build Application and Docker Image
 
-    needs: pipeline-trigger
+    needs: test
 
     runs-on: ubuntu-latest
 
