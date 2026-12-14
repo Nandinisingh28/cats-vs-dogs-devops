@@ -1,0 +1,9 @@
+node_modules
+.git
+.github
+.env
+.DS_Store
+k8s
+helm
+monitoring
+*.log

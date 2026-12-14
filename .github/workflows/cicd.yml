@@ -1,0 +1,42 @@
+
+name: Cats vs Dogs CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline-trigger:
+    name: Verify Automatic Pipeline Trigger
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Verify Pipeline Trigger
+        run: |
+          echo "========================================"
+          echo "CATS VS DOGS CI/CD PIPELINE"
+          echo "========================================"
+          echo "Pipeline triggered successfully."
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Branch: $GITHUB_REF_NAME"
+          echo "Commit SHA: $GITHUB_SHA"
+          echo "Trigger Event: $GITHUB_EVENT_NAME"
+          echo "========================================"
+
+      - name: Verify Project Files
+        run: |
+          ls -la
+          test -f app.js
+          test -f package.json
+          test -f Dockerfile
+          echo "Required application files are available."

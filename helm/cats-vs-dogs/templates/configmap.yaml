@@ -1,0 +1,15 @@
+
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: cats-dogs-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+
+data:
+  APP_TITLE: {{ .Values.config.APP_TITLE | quote }}
+  APP_MODE: {{ .Values.config.APP_MODE | quote }}
+  LOG_LEVEL: {{ .Values.config.LOG_LEVEL | quote }}
+  FEATURE_VOTING: {{ .Values.config.FEATURE_VOTING | quote }}

@@ -1,0 +1,337 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="The Paw Poll — the ultimate Cats vs Dogs voting experience.">
+
+    <title>The Paw Poll — Cats vs Dogs</title>
+
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/script.js" defer></script>
+</head>
+
+<body>
+
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+    <div class="ambient ambient-three"></div>
+    <div class="grain"></div>
+
+    <div class="page-wrapper">
+
+        <!-- Navigation -->
+
+        <nav class="navbar">
+
+            <a class="brand" href="/">
+                <span class="brand-icon">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <ellipse cx="5" cy="9" rx="2.5" ry="3.5"/>
+                        <ellipse cx="10" cy="5" rx="2.5" ry="3.5"/>
+                        <ellipse cx="16" cy="5" rx="2.5" ry="3.5"/>
+                        <ellipse cx="21" cy="10" rx="2.5" ry="3.5"/>
+                        <path d="M12 11C8 11 3 17 5 20C7 23 10 20 12 20C15 20 18 23 20 20C22 17 16 11 12 11Z"/>
+                    </svg>
+                </span>
+
+                <span>the paw poll<span class="brand-dot">.</span></span>
+            </a>
+
+            <div class="nav-right">
+                <span class="nav-label">THE GREAT PET DEBATE</span>
+
+                <div class="live-badge">
+                    <span class="live-dot"></span>
+                    LIVE POLL
+                </div>
+            </div>
+
+        </nav>
+
+        <main>
+
+            <!-- Hero Section -->
+
+            <section class="hero">
+
+                <div class="eyebrow">
+                    <span></span>
+                    THE AGE-OLD QUESTION
+                    <span></span>
+                </div>
+
+                <h1>
+                    Pick your
+                    <br>
+                    <span class="gradient-text">perfect companion.</span>
+                </h1>
+
+                <p class="hero-description">
+                    A little rivalry. A lot of love.
+                    <br>
+                    Which side of the paw are you on?
+                </p>
+
+                <div class="hero-meta">
+                    <span class="small-dot"></span>
+                    Two teams. One vote at a time.
+                </div>
+
+            </section>
+
+            <!-- Voting Cards -->
+
+            <section class="voting-grid">
+
+                <!-- Cat Card -->
+
+                <article class="vote-card cat-card">
+
+                    <div class="card-image cat-image">
+
+                        <img src="/images/cat.jpeg"
+                             alt="A beautiful cat looking towards the camera">
+
+                        <div class="image-overlay"></div>
+
+                        <div class="image-label">
+                            01 / THE FELINE CLUB
+                        </div>
+
+                        <div class="image-number">01</div>
+
+                    </div>
+
+                    <div class="card-content">
+
+                        <div class="card-heading">
+                            <div>
+                                <p class="card-category cat-text">
+                                    THE INDEPENDENT SPIRIT
+                                </p>
+
+                                <h2>Team Cat<span>.</span></h2>
+                            </div>
+
+                            <div class="vote-stat">
+                                <strong id="cat-count">0</strong>
+                                <span>VOTES</span>
+                            </div>
+                        </div>
+
+                        <p class="card-description">
+                            A little mysterious, effortlessly elegant,
+                            and always doing things their own way.
+                        </p>
+
+                        <button class="vote-button cat-button"
+                                data-animal="cats">
+
+                            <span>I'm Team Cat</span>
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8">
+                                <path d="M5 12h14M12 5l7 7-7 7"/>
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+                </article>
+
+                <!-- Dog Card -->
+
+                <article class="vote-card dog-card">
+
+                    <div class="card-image dog-image">
+
+                        <img src="/images/dog.jpeg"
+                             alt="A golden retriever looking towards the camera">
+
+                        <div class="image-overlay"></div>
+
+                        <div class="image-label">
+                            02 / THE CANINE CLUB
+                        </div>
+
+                        <div class="image-number">02</div>
+
+                    </div>
+
+                    <div class="card-content">
+
+                        <div class="card-heading">
+                            <div>
+                                <p class="card-category dog-text">
+                                    THE LOYAL COMPANION
+                                </p>
+
+                                <h2>Team Dog<span>.</span></h2>
+                            </div>
+
+                            <div class="vote-stat">
+                                <strong id="dog-count">0</strong>
+                                <span>VOTES</span>
+                            </div>
+                        </div>
+
+                        <p class="card-description">
+                            Endless enthusiasm, unconditional love,
+                            and a best friend for every adventure.
+                        </p>
+
+                        <button class="vote-button dog-button"
+                                data-animal="dogs">
+
+                            <span>I'm Team Dog</span>
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8">
+                                <path d="M5 12h14M12 5l7 7-7 7"/>
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+                </article>
+
+            </section>
+
+            <!-- Voting Results -->
+
+            <section class="results-panel glass">
+
+                <div class="results-heading">
+
+                    <div>
+                        <p class="section-label">THE SCOREBOARD</p>
+                        <h3>Where we stand.</h3>
+                    </div>
+
+                    <div class="total-stat">
+                        <strong id="total-votes">0</strong>
+                        <span>TOTAL VOTES</span>
+                    </div>
+
+                </div>
+
+                <div class="percentage-row">
+
+                    <div class="percentage cat-text">
+                        <span>TEAM CAT</span>
+                        <strong id="cat-percentage">0%</strong>
+                    </div>
+
+                    <div class="percentage dog-text">
+                        <strong id="dog-percentage">0%</strong>
+                        <span>TEAM DOG</span>
+                    </div>
+
+                </div>
+
+                <div class="result-track"
+                     role="progressbar"
+                     aria-label="Cat vote percentage"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     aria-valuenow="0">
+
+                    <div id="cat-bar" class="cat-bar"></div>
+                    <div id="dog-bar" class="dog-bar"></div>
+
+                </div>
+
+                <p id="result-message" class="result-message">
+                    Be the first to cast your vote.
+                </p>
+
+            </section>
+
+            <!-- Deployment Information -->
+
+            <section class="system-panel glass">
+
+                <div class="system-heading">
+
+                    <div>
+                        <p class="section-label">BEHIND THE SCENES</p>
+                        <h3>System information.</h3>
+                    </div>
+
+                    <div id="health-badge" class="health-badge checking">
+                        <span class="health-dot"></span>
+                        <span id="health-text">Checking status</span>
+                    </div>
+
+                </div>
+
+                <div class="system-grid">
+
+                    <div class="system-item">
+                        <span>RELEASE VERSION</span>
+                        <strong id="app-version">—</strong>
+                    </div>
+
+                    <div class="system-item">
+                        <span>ENVIRONMENT</span>
+                        <strong id="app-mode">—</strong>
+                    </div>
+
+                    <div class="system-item">
+                        <span>APPLICATION INSTANCE</span>
+                        <strong id="app-instance">—</strong>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+
+        <footer class="footer">
+
+            <div>
+                <strong>the paw poll.</strong>
+                <p>Made for the love of paws.</p>
+            </div>
+
+            <div class="footer-tech">
+                <span>DOCKER</span>
+                <span>KUBERNETES</span>
+                <span>CI/CD</span>
+            </div>
+
+        </footer>
+
+    </div>
+
+    <!-- Voting Feedback -->
+
+    <div id="toast"
+         class="toast"
+         role="status"
+         aria-live="polite">
+
+        <div id="toast-icon" class="toast-icon">✓</div>
+
+        <div>
+            <strong id="toast-title">Vote recorded!</strong>
+            <p id="toast-message">Thanks for voting.</p>
+        </div>
+
+    </div>
+
+</body>
+</html>

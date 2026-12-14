@@ -1,0 +1,123 @@
+---
+# Source: cats-vs-dogs/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: cats-dogs-config
+  namespace: cats-dogs
+  labels:
+    app.kubernetes.io/managed-by: Helm
+
+data:
+  APP_TITLE: "The Paw Poll - Cats vs Dogs"
+  APP_MODE: "production"
+  LOG_LEVEL: "info"
+  FEATURE_VOTING: "enabled"
+
+---
+# Source: cats-vs-dogs/templates/service.yaml
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: cats-dogs-service
+  namespace: cats-dogs
+  labels:
+    app: cats-dogs
+    app.kubernetes.io/managed-by: Helm
+
+spec:
+  type: NodePort
+
+  selector:
+    app: cats-dogs
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 3000
+      nodePort: 31080
+
+---
+# Source: cats-vs-dogs/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: cats-dogs-deployment
+  namespace: cats-dogs
+  labels:
+    app: cats-dogs
+    app.kubernetes.io/managed-by: Helm
+
+spec:
+  replicas: 4
+
+  selector:
+    matchLabels:
+      app: cats-dogs
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+
+  template:
+    metadata:
+      labels:
+        app: cats-dogs
+      annotations:
+        checksum/config: a8bbdc84eaf3f9c6f4874beb55a54cbe7520e75786c2a8d9a2d066a8980f521d
+
+    spec:
+      containers:
+        - name: cats-dogs
+
+          image: "cats-vs-dogs:v2"
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: http
+              containerPort: 3000
+
+          envFrom:
+            - configMapRef:
+                name: cats-dogs-config
+
+          env:
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: cats-dogs-secret
+                  key: DB_USERNAME
+
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cats-dogs-secret
+                  key: DB_PASSWORD
+
+          resources:
+            limits:
+              cpu: 500m
+              memory: 256Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10

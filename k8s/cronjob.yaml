@@ -1,0 +1,74 @@
+
+apiVersion: batch/v1
+kind: CronJob
+
+metadata:
+  name: cats-dogs-maintenance
+  namespace: cats-dogs
+
+spec:
+  schedule: "*/1 * * * *"
+
+  concurrencyPolicy: Forbid
+
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 50
+
+      template:
+        metadata:
+          labels:
+            app: cats-dogs-maintenance
+
+        spec:
+          restartPolicy: Never
+
+          containers:
+            - name: maintenance
+              image: busybox:1.36
+
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+
+                  echo "========================================"
+                  echo "CATS VS DOGS - SCHEDULED MAINTENANCE"
+                  echo "========================================"
+
+                  echo "Maintenance started at:"
+                  date
+
+                  echo ""
+                  echo "[1] Checking application health..."
+                  wget -qO /tmp/health.json http://cats-dogs-service/health
+                  cat /tmp/health.json
+
+                  echo ""
+                  echo ""
+                  echo "[2] Checking application version..."
+                  wget -qO /tmp/info.json http://cats-dogs-service/api/info
+                  cat /tmp/info.json
+
+                  echo ""
+                  echo ""
+                  echo "[3] Verifying voting API..."
+                  wget -qO /tmp/votes.json http://cats-dogs-service/api/votes
+                  cat /tmp/votes.json
+
+                  echo ""
+                  echo ""
+                  echo "[4] Cleaning temporary maintenance files..."
+                  rm -f /tmp/health.json /tmp/info.json /tmp/votes.json
+
+                  echo "Temporary files removed successfully."
+
+                  echo ""
+                  echo "Maintenance completed successfully at:"
+                  date
+                  echo "========================================"

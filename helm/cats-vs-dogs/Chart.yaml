@@ -1,0 +1,17 @@
+
+apiVersion: v2
+
+name: cats-vs-dogs
+
+description: A Helm chart for deploying the Cats vs Dogs Paw Poll application on Kubernetes
+
+type: application
+
+version: 0.2.0
+
+appVersion: "2.0.0"
+
+maintainers:
+  - name: Nandini Singh
+    url: https://github.com/Nandinisingh28
+

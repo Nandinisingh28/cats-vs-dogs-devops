@@ -1,0 +1,23 @@
+
+========================================
+THE PAW POLL - HELM DEPLOYMENT
+========================================
+
+Release Name: {{ .Release.Name }}
+Namespace: {{ .Release.Namespace }}
+Application Version: {{ .Chart.AppVersion }}
+Replicas: {{ .Values.replicaCount }}
+
+Application URL:
+http://localhost:{{ .Values.service.nodePort }}
+
+Verify deployment:
+kubectl get pods -n {{ .Release.Namespace }}
+
+Verify service:
+kubectl get services -n {{ .Release.Namespace }}
+
+Verify Helm release:
+helm list -n {{ .Release.Namespace }}
+
+========================================

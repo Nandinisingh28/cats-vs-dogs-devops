@@ -1,0 +1,13 @@
+
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: cats-dogs-config
+  namespace: cats-dogs
+
+data:
+  APP_TITLE: "The Paw Poll - Cats vs Dogs"
+  APP_MODE: "production"
+  LOG_LEVEL: "info"
+  FEATURE_VOTING: "enabled"

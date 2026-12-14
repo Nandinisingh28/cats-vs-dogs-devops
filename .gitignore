@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+.DS_Store
+*.log
+
+# Sensitive Kubernetes configuration
+k8s/secret-local.yaml
+k8s/secret-actual.yaml
+*.kubeconfig
+kubeconfig
+
+# GitHub Actions self-hosted runner
+actions-runner/
