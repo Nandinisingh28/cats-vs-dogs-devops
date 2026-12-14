@@ -78,10 +78,8 @@ jobs:
 
           npm test
 
-          echo "========================================"
           echo "All application tests passed."
           echo "Application approved for build."
-          echo "========================================"
 
 
   build:
@@ -90,6 +88,9 @@ jobs:
     needs: test
 
     runs-on: ubuntu-latest
+
+    outputs:
+      image_tag: ${{ steps.version.outputs.tag }}
 
     steps:
       - name: Checkout Source Code
@@ -137,10 +138,6 @@ jobs:
 
       - name: Verify Built Docker Image
         run: |
-          echo "========================================"
-          echo "DOCKER IMAGE BUILD VERIFICATION"
-          echo "========================================"
-
           docker images cats-vs-dogs
 
           docker image inspect \
@@ -151,9 +148,85 @@ jobs:
             cats-vs-dogs:${{ steps.version.outputs.tag }} \
             --format='Architecture: {{.Architecture}}'
 
-          docker image inspect \
-            cats-vs-dogs:${{ steps.version.outputs.tag }} \
-            --format='Operating System: {{.Os}}'
-
           echo "Docker image built successfully."
+
+      - name: Export Docker Image
+        run: |
+          docker save \
+            cats-vs-dogs:${{ steps.version.outputs.tag }} \
+            -o cats-vs-dogs-image.tar
+
+          ls -lh cats-vs-dogs-image.tar
+
+      - name: Upload Docker Image Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cats-vs-dogs-image
+          path: cats-vs-dogs-image.tar
+          retention-days: 1
+
+
+  publish:
+    name: Publish Docker Image to Docker Hub
+
+    needs: build
+
+    runs-on: ubuntu-latest
+
+    outputs:
+      image: ${{ steps.publish-image.outputs.image }}
+
+    steps:
+      - name: Download Docker Image Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: cats-vs-dogs-image
+
+      - name: Load Docker Image
+        run: |
+          docker load -i cats-vs-dogs-image.tar
+          docker images cats-vs-dogs
+
+      - name: Authenticate with Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Tag and Publish Docker Image
+        id: publish-image
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+        run: |
+          IMAGE_NAME="${DOCKERHUB_USERNAME}/cats-vs-dogs"
+
+          docker tag \
+            "cats-vs-dogs:${IMAGE_TAG}" \
+            "${IMAGE_NAME}:${IMAGE_TAG}"
+
+          docker tag \
+            "cats-vs-dogs:${IMAGE_TAG}" \
+            "${IMAGE_NAME}:latest"
+
+          docker push "${IMAGE_NAME}:${IMAGE_TAG}"
+          docker push "${IMAGE_NAME}:latest"
+
+          echo "image=${IMAGE_NAME}:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+
           echo "========================================"
+          echo "DOCKER IMAGE PUBLISHED SUCCESSFULLY"
+          echo "========================================"
+          echo "Versioned tag: ${IMAGE_TAG}"
+          echo "Additional tag: latest"
+          echo "Registry: Docker Hub"
+
+      - name: Verify Published Docker Image
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+        run: |
+          docker buildx imagetools inspect \
+            "${DOCKERHUB_USERNAME}/cats-vs-dogs:${IMAGE_TAG}"
+
+          echo "Published image verified successfully."
