@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: cats-dogs-cicd
+  cancel-in-progress: false
+
 jobs:
 
   pipeline-trigger:
@@ -27,18 +31,17 @@ jobs:
           echo "========================================"
           echo "CATS VS DOGS CI/CD PIPELINE"
           echo "========================================"
-          echo "Pipeline triggered successfully."
           echo "Repository: $GITHUB_REPOSITORY"
           echo "Branch: $GITHUB_REF_NAME"
           echo "Commit SHA: $GITHUB_SHA"
           echo "Trigger Event: $GITHUB_EVENT_NAME"
-          echo "========================================"
+          echo "Pipeline triggered successfully."
 
       - name: Verify Project Files
         run: |
-          ls -la
           test -f app.js
           test -f package.json
+          test -f package-lock.json
           test -f Dockerfile
           test -f app.test.js
           echo "Required application files are available."
@@ -72,12 +75,7 @@ jobs:
 
       - name: Execute Automated Test Cases
         run: |
-          echo "========================================"
-          echo "AUTOMATED APPLICATION TESTING"
-          echo "========================================"
-
           npm test
-
           echo "All application tests passed."
           echo "Application approved for build."
 
@@ -91,6 +89,7 @@ jobs:
 
     outputs:
       image_tag: ${{ steps.version.outputs.tag }}
+      app_version: ${{ steps.version.outputs.app_version }}
 
     steps:
       - name: Checkout Source Code
@@ -114,9 +113,14 @@ jobs:
       - name: Generate Image Version
         id: version
         run: |
-          VERSION="v3-${GITHUB_SHA::7}"
+          VERSION="v3-${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          APP_VERSION="3.0.${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+
           echo "tag=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+
           echo "Docker image version: $VERSION"
+          echo "Application version: $APP_VERSION"
 
       - name: Set Up QEMU
         uses: docker/setup-qemu-action@v3
@@ -134,7 +138,7 @@ jobs:
           load: true
           tags: cats-vs-dogs:${{ steps.version.outputs.tag }}
           build-args: |
-            APP_VERSION=3.0.0-${{ github.run_number }}
+            APP_VERSION=${{ steps.version.outputs.app_version }}
 
       - name: Verify Built Docker Image
         run: |
@@ -147,8 +151,6 @@ jobs:
           docker image inspect \
             cats-vs-dogs:${{ steps.version.outputs.tag }} \
             --format='Architecture: {{.Architecture}}'
-
-          echo "Docker image built successfully."
 
       - name: Export Docker Image
         run: |
@@ -164,6 +166,7 @@ jobs:
           name: cats-vs-dogs-image
           path: cats-vs-dogs-image.tar
           retention-days: 1
+          overwrite: true
 
 
   publish:
@@ -174,7 +177,8 @@ jobs:
     runs-on: ubuntu-latest
 
     outputs:
-      image: ${{ steps.publish-image.outputs.image }}
+      image_tag: ${{ needs.build.outputs.image_tag }}
+      app_version: ${{ needs.build.outputs.app_version }}
 
     steps:
       - name: Download Docker Image Artifact
@@ -190,13 +194,12 @@ jobs:
       - name: Authenticate with Docker Hub
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Tag and Publish Docker Image
-        id: publish-image
         env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
           IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
         run: |
           IMAGE_NAME="${DOCKERHUB_USERNAME}/cats-vs-dogs"
@@ -212,21 +215,187 @@ jobs:
           docker push "${IMAGE_NAME}:${IMAGE_TAG}"
           docker push "${IMAGE_NAME}:latest"
 
-          echo "image=${IMAGE_NAME}:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
-
-          echo "========================================"
-          echo "DOCKER IMAGE PUBLISHED SUCCESSFULLY"
-          echo "========================================"
-          echo "Versioned tag: ${IMAGE_TAG}"
-          echo "Additional tag: latest"
-          echo "Registry: Docker Hub"
+          echo "Docker image published successfully."
+          echo "Published image: ${IMAGE_NAME}:${IMAGE_TAG}"
 
       - name: Verify Published Docker Image
         env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
           IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
         run: |
           docker buildx imagetools inspect \
             "${DOCKERHUB_USERNAME}/cats-vs-dogs:${IMAGE_TAG}"
 
-          echo "Published image verified successfully."
+
+  deploy:
+    name: Automated Kubernetes Deployment
+
+    needs: publish
+
+    if: github.ref == 'refs/heads/main'
+
+    runs-on:
+      - self-hosted
+      - macOS
+      - ARM64
+      - cats-dogs-deploy
+
+    timeout-minutes: 15
+
+    env:
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+      IMAGE_TAG: ${{ needs.publish.outputs.image_tag }}
+      APP_VERSION: ${{ needs.publish.outputs.app_version }}
+      KUBE_CONTEXT: docker-desktop
+      NAMESPACE: cats-dogs
+      HELM_RELEASE: cats-dogs-release
+      DEPLOYMENT_NAME: cats-dogs-deployment
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Configure Deployment Environment
+        run: |
+          echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+          echo "/usr/local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.docker/bin" >> "$GITHUB_PATH"
+
+      - name: Verify Kubernetes Cluster Connectivity
+        run: |
+          echo "========================================"
+          echo "KUBERNETES CLUSTER VERIFICATION"
+          echo "========================================"
+
+          kubectl --context "$KUBE_CONTEXT" get nodes
+
+          kubectl --context "$KUBE_CONTEXT" \
+            get deployments -n "$NAMESPACE"
+
+          helm version
+
+          helm list \
+            --kube-context "$KUBE_CONTEXT" \
+            -n "$NAMESPACE"
+
+      - name: Verify Published Image Details
+        run: |
+          test -n "$DOCKERHUB_USERNAME"
+          test -n "$IMAGE_TAG"
+          test -n "$APP_VERSION"
+
+          echo "Image: ${DOCKERHUB_USERNAME}/cats-vs-dogs:${IMAGE_TAG}"
+          echo "Application version: ${APP_VERSION}"
+
+      - name: Verify Existing Kubernetes Secret
+        run: |
+          kubectl --context "$KUBE_CONTEXT" \
+            get secret cats-dogs-secret \
+            -n "$NAMESPACE"
+
+      - name: Validate and Package Helm Chart
+        run: |
+          helm lint ./helm/cats-vs-dogs
+
+          mkdir -p "$RUNNER_TEMP/pawpoll-chart"
+
+          helm package ./helm/cats-vs-dogs \
+            --app-version "$APP_VERSION" \
+            --destination "$RUNNER_TEMP/pawpoll-chart"
+
+      - name: Deploy Updated Image Using Helm
+        run: |
+          IMAGE_REPOSITORY="${DOCKERHUB_USERNAME}/cats-vs-dogs"
+
+          echo "========================================"
+          echo "AUTOMATED KUBERNETES DEPLOYMENT"
+          echo "========================================"
+
+          helm upgrade "$HELM_RELEASE" \
+            "$RUNNER_TEMP/pawpoll-chart/cats-vs-dogs-0.2.0.tgz" \
+            --kube-context "$KUBE_CONTEXT" \
+            --namespace "$NAMESPACE" \
+            --reuse-values \
+            --set-string image.repository="$IMAGE_REPOSITORY" \
+            --set-string image.tag="$IMAGE_TAG" \
+            --set-string image.pullPolicy=Always \
+            --set replicaCount=4 \
+            --force-conflicts \
+            --wait \
+            --timeout 5m
+
+          echo "Helm deployment completed successfully."
+
+      - name: Verify Kubernetes Rolling Update
+        run: |
+          kubectl --context "$KUBE_CONTEXT" \
+            rollout status deployment/"$DEPLOYMENT_NAME" \
+            -n "$NAMESPACE" \
+            --timeout=300s
+
+          kubectl --context "$KUBE_CONTEXT" \
+            get deployments,pods,services \
+            -n "$NAMESPACE"
+
+      - name: Verify Deployed Docker Image
+        run: |
+          EXPECTED_IMAGE="${DOCKERHUB_USERNAME}/cats-vs-dogs:${IMAGE_TAG}"
+
+          ACTUAL_IMAGE=$(kubectl --context "$KUBE_CONTEXT" \
+            get deployment "$DEPLOYMENT_NAME" \
+            -n "$NAMESPACE" \
+            -o jsonpath='{.spec.template.spec.containers[0].image}')
+
+          echo "Expected image: $EXPECTED_IMAGE"
+          echo "Deployed image: $ACTUAL_IMAGE"
+
+          test "$ACTUAL_IMAGE" = "$EXPECTED_IMAGE"
+
+          kubectl --context "$KUBE_CONTEXT" \
+            get pods -n "$NAMESPACE" \
+            -l app=cats-dogs \
+            -o custom-columns='POD:.metadata.name,STATUS:.status.phase,IMAGE:.spec.containers[0].image'
+
+          echo "Deployed image verification passed."
+
+      - name: Verify Application Health and Version
+        run: |
+          echo "========================================"
+          echo "APPLICATION HEALTH VERIFICATION"
+          echo "========================================"
+
+          HEALTH=$(curl --fail --silent --show-error \
+            --retry 5 --retry-delay 2 \
+            http://localhost:31080/health)
+
+          echo "$HEALTH"
+
+          INFO=$(curl --fail --silent --show-error \
+            http://localhost:31080/api/info)
+
+          echo "$INFO"
+
+          printf '%s' "$HEALTH" | python3 -c \
+            'import json,sys; d=json.load(sys.stdin); assert d["status"]=="healthy"; assert d["version"]==sys.argv[1]' \
+            "$APP_VERSION"
+
+          printf '%s' "$INFO" | python3 -c \
+            'import json,sys; d=json.load(sys.stdin); assert d["version"]==sys.argv[1]' \
+            "$APP_VERSION"
+
+          echo "Application health verification passed."
+          echo "Application version verification passed."
+
+      - name: Verify Helm Release History
+        run: |
+          helm list \
+            --kube-context "$KUBE_CONTEXT" \
+            -n "$NAMESPACE"
+
+          helm history "$HELM_RELEASE" \
+            --kube-context "$KUBE_CONTEXT" \
+            -n "$NAMESPACE"
+
+          echo "========================================"
+          echo "CI/CD PIPELINE COMPLETED SUCCESSFULLY"
+          echo "========================================"
