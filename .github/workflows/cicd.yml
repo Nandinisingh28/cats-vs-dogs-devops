@@ -12,6 +12,7 @@ permissions:
   contents: read
 
 jobs:
+
   pipeline-trigger:
     name: Verify Automatic Pipeline Trigger
 
@@ -40,3 +41,77 @@ jobs:
           test -f package.json
           test -f Dockerfile
           echo "Required application files are available."
+
+  build:
+    name: Build Application and Docker Image
+
+    needs: pipeline-trigger
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set Up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Application Dependencies
+        run: npm ci
+
+      - name: Build Node.js Application
+        run: |
+          npm run build
+          node --check public/script.js
+          echo "Application build completed successfully."
+
+      - name: Generate Image Version
+        id: version
+        run: |
+          VERSION="v3-${GITHUB_SHA::7}"
+          echo "tag=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Docker image version: $VERSION"
+
+      - name: Set Up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set Up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/arm64
+          push: false
+          load: true
+          tags: cats-vs-dogs:${{ steps.version.outputs.tag }}
+          build-args: |
+            APP_VERSION=3.0.0-${{ github.run_number }}
+
+      - name: Verify Built Docker Image
+        run: |
+          echo "========================================"
+          echo "DOCKER IMAGE BUILD VERIFICATION"
+          echo "========================================"
+
+          docker images cats-vs-dogs
+
+          docker image inspect \
+            cats-vs-dogs:${{ steps.version.outputs.tag }} \
+            --format='Image ID: {{.Id}}'
+
+          docker image inspect \
+            cats-vs-dogs:${{ steps.version.outputs.tag }} \
+            --format='Architecture: {{.Architecture}}'
+
+          docker image inspect \
+            cats-vs-dogs:${{ steps.version.outputs.tag }} \
+            --format='Operating System: {{.Os}}'
+
+          echo "Docker image built successfully."
+          echo "========================================"
